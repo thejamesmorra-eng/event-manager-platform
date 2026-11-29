@@ -18,6 +18,7 @@ import dev.sorokin.eventmanager.repository.RegistrationRepository;
 import dev.sorokin.eventmanager.specification.EventSpecification;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -91,6 +92,8 @@ public class EventService {
         outboxService.saveToOutbox(message);
     }
 
+    // CacheNames.EVENTS - сделать ENUM
+    @Cacheable(value = "events", key = "'id:' + #id")
     @Transactional(readOnly = true)
     public EventDto getEventById(Long id) {
         EventEntity eventEntity = getEntityOrThrow(id);
