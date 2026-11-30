@@ -3,6 +3,7 @@ package dev.sorokin.eventmanager.service;
 import dev.sorokin.eventcommon.kafka.dto.ChangeItemDto;
 import dev.sorokin.eventcommon.kafka.dto.EventChangeKafkaMessageDto;
 import dev.sorokin.eventcommon.kafka.enums.EventType;
+import dev.sorokin.eventmanager.config.CacheNames;
 import dev.sorokin.eventmanager.dto.request.EventCreateRequestDto;
 import dev.sorokin.eventmanager.dto.request.EventSearchRequestDto;
 import dev.sorokin.eventmanager.dto.request.EventUpdateRequestDto;
@@ -92,8 +93,7 @@ public class EventService {
         outboxService.saveToOutbox(message);
     }
 
-    // CacheNames.EVENTS - сделать ENUM
-    @Cacheable(value = "events", key = "'id:' + #id")
+    @Cacheable(value = CacheNames.EVENTS, key = "'id:' + #id")
     @Transactional(readOnly = true)
     public EventDto getEventById(Long id) {
         EventEntity eventEntity = getEntityOrThrow(id);

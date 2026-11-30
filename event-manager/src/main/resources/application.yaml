@@ -22,6 +22,9 @@ spring:
       port: ${SPRING_REDIS_PORT:6379}
       timeout: 500
       connect-timeout: 500
+    web:
+      pageable:
+        max-page-size: 20
 
   liquibase:
     enabled: true

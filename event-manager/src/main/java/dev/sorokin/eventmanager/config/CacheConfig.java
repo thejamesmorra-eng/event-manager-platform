@@ -2,6 +2,8 @@ package dev.sorokin.eventmanager.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.sorokin.eventmanager.dto.response.EventDto;
+import dev.sorokin.eventmanager.dto.response.LocationResponse;
+import dev.sorokin.eventmanager.dto.response.PageResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CachingConfigurer;
 import org.springframework.cache.annotation.EnableCaching;
@@ -40,9 +42,23 @@ public class CacheConfig implements CachingConfigurer {
 
         return RedisCacheManager.builder(connectionFactory)
                 .cacheDefaults(configuration)
-                .withCacheConfiguration("events", configuration.serializeValuesWith(
+                .withCacheConfiguration(CacheNames.EVENTS, configuration.serializeValuesWith(
                         RedisSerializationContext.SerializationPair.fromSerializer(
-                                new Jackson2JsonRedisSerializer<>(objectMapper, EventDto.class))))
+                                new Jackson2JsonRedisSerializer<>(objectMapper, EventDto.class)
+                        )
+                ))
+                .withCacheConfiguration(CacheNames.LOCATIONS, configuration.serializeValuesWith(
+                        RedisSerializationContext.SerializationPair.fromSerializer(
+                                new Jackson2JsonRedisSerializer<>(objectMapper, LocationResponse.class)
+                        )
+                ))
+                .withCacheConfiguration(CacheNames.LOCATIONS_LIST, configuration.serializeValuesWith(
+                        RedisSerializationContext.SerializationPair.fromSerializer(
+                                new Jackson2JsonRedisSerializer<>(objectMapper, objectMapper.getTypeFactory().constructParametricType(
+                                        PageResponse.class, LocationResponse.class
+                                ))
+                        )
+                ))
                 .transactionAware()
                 .build();
     }
