@@ -5,10 +5,12 @@ import dev.sorokin.eventcommon.kafka.dto.EventChangeKafkaMessageDto;
 import dev.sorokin.eventcommon.kafka.enums.EventType;
 import dev.sorokin.eventmanager.entity.EventEntity;
 import dev.sorokin.eventmanager.model.EventStatus;
+import dev.sorokin.eventmanager.model.EventStatusChangedEvent;
 import dev.sorokin.eventmanager.repository.EventRepository;
 import dev.sorokin.eventmanager.repository.RegistrationRepository;
 import dev.sorokin.eventmanager.service.OutboxService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,7 @@ public class EventStatusScheduler {
     private final EventRepository eventRepository;
     private final RegistrationRepository registrationRepository;
     private final OutboxService outboxService;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Transactional
     @Scheduled(cron = "${scheduler.event-status.cron}")
@@ -33,6 +36,7 @@ public class EventStatusScheduler {
 
         for (EventEntity entity : eventEntities) {
             entity.setStatus(EventStatus.STARTED);
+            applicationEventPublisher.publishEvent(new EventStatusChangedEvent(entity.getId()));
             EventChangeKafkaMessageDto message = createStatusChangeMessage(entity, EventStatus.WAIT_START, EventStatus.STARTED);
             outboxService.saveToOutbox(message);
         }
@@ -45,6 +49,7 @@ public class EventStatusScheduler {
 
         for (EventEntity entity : eventEntities) {
             entity.setStatus(EventStatus.FINISHED);
+            applicationEventPublisher.publishEvent(new EventStatusChangedEvent(entity.getId()));
             EventChangeKafkaMessageDto message = createStatusChangeMessage(entity, EventStatus.STARTED, EventStatus.FINISHED);
             outboxService.saveToOutbox(message);
         }

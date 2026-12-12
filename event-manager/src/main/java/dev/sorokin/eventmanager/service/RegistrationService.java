@@ -1,5 +1,6 @@
 package dev.sorokin.eventmanager.service;
 
+import dev.sorokin.eventmanager.config.CacheNames;
 import dev.sorokin.eventmanager.dto.response.EventDto;
 import dev.sorokin.eventmanager.entity.EventEntity;
 import dev.sorokin.eventmanager.entity.RegistrationEntity;
@@ -10,6 +11,7 @@ import dev.sorokin.eventmanager.model.EventStatus;
 import dev.sorokin.eventmanager.repository.RegistrationRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +26,7 @@ public class RegistrationService {
     private final RegistrationRepository registrationRepository;
     private final EventMapper eventMapper;
 
+    @CacheEvict(value = CacheNames.EVENTS, key = "'id:' + #eventId")
     @Transactional
     public void registerUserOnEvent(Long eventId) {
         UserEntity userEntity = userService.getCurrentUserEntity();
@@ -59,6 +62,7 @@ public class RegistrationService {
         registrationRepository.save(registrationEntity);
     }
 
+    @CacheEvict(value = CacheNames.EVENTS, key = "'id:' + #eventId")
     @Transactional
     public void cancelRegistration(Long eventId) {
         UserEntity userEntity = userService.getCurrentUserEntity();

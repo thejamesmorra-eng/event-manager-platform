@@ -13,7 +13,9 @@ import dev.sorokin.eventmanager.repository.EventRepository;
 import dev.sorokin.eventmanager.repository.LocationRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -45,6 +47,7 @@ public class LocationService {
         return locationMapper.toResponse(locationEntity);
     }
 
+    @CacheEvict(value = CacheNames.LOCATIONS_LIST, allEntries = true)
     @Transactional
     public LocationResponse createLocation(LocationRequest request) {
         if (isLocationExists(request.name(), request.address())) {
@@ -56,6 +59,10 @@ public class LocationService {
         return locationMapper.toResponse(locationEntity);
     }
 
+    @Caching(evict = {
+            @CacheEvict(value = CacheNames.LOCATIONS, key = "'id:' + #id"),
+            @CacheEvict(value = CacheNames.LOCATIONS_LIST, allEntries = true)
+    })
     @Transactional
     public void deleteLocation(Long id) {
         LocationEntity locationEntity = getEntityOrThrow(id);
@@ -67,6 +74,10 @@ public class LocationService {
         locationRepository.delete(locationEntity);
     }
 
+    @Caching(evict = {
+            @CacheEvict(value = CacheNames.LOCATIONS, key = "'id:' + #id"),
+            @CacheEvict(value = CacheNames.LOCATIONS_LIST, allEntries = true)
+    })
     @Transactional
     public LocationResponse updateLocation(Long id, LocationRequest request) {
         LocationEntity locationEntity = getEntityOrThrow(id);

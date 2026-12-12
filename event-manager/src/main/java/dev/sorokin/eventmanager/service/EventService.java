@@ -19,6 +19,7 @@ import dev.sorokin.eventmanager.repository.RegistrationRepository;
 import dev.sorokin.eventmanager.specification.EventSpecification;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -67,6 +68,7 @@ public class EventService {
         return eventMapper.toResponse(eventRepository.save(eventEntity));
     }
 
+    @CacheEvict(value = CacheNames.EVENTS, key = "'id:' + #id")
     @Transactional
     public void cancelEvent(Long id) {
         EventEntity eventEntity = getEntityOrThrow(id);
@@ -100,6 +102,7 @@ public class EventService {
         return eventMapper.toResponse(eventEntity);
     }
 
+    @CacheEvict(value = CacheNames.EVENTS, key = "'id:' + #id")
     @Transactional
     public EventDto updateEvent(Long id, EventUpdateRequestDto request) {
         EventEntity eventEntity = getEntityOrThrow(id);
@@ -209,6 +212,7 @@ public class EventService {
                 .orElseThrow(() -> new EntityNotFoundException("Event entity with id: %s not found".formatted(id)));
     }
 
+    // TODO: replace on inner DB check
     private void checkOverlap(Long locationId,
                               Long requestEventId,
                               LocalDateTime requestEventStart,
