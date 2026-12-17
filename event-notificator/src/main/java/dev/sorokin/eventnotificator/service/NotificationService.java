@@ -7,10 +7,12 @@ import dev.sorokin.eventnotificator.dto.response.NotificationResponse;
 import dev.sorokin.eventnotificator.entity.NotificationEntity;
 import dev.sorokin.eventnotificator.entity.NotificationEventPayloadEntity;
 import dev.sorokin.eventnotificator.mapper.NotificationMapper;
+import dev.sorokin.eventnotificator.model.UnreadCounterUpdateEvent;
 import dev.sorokin.eventnotificator.repository.NotificationEventPayloadRepository;
 import dev.sorokin.eventnotificator.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +26,7 @@ import java.util.List;
 public class NotificationService {
 
     private final NotificationEventPayloadRepository payloadRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
     private final NotificationRepository notificationRepository;
     private final NotificationMapper notificationMapper;
     private final ObjectMapper objectMapper;
@@ -65,6 +68,7 @@ public class NotificationService {
             notifications.add(notificationEntity);
         }
         notificationRepository.saveAll(notifications);
+        applicationEventPublisher.publishEvent(new UnreadCounterUpdateEvent(message.subscribers()));
     }
 
     @Transactional(readOnly = true)
