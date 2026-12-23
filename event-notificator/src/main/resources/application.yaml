@@ -62,3 +62,7 @@ scheduler:
   notification-cleanup:
     cron: "0 0 3 * * *"
     retention-days: 7
+
+notifications:
+  unread-counter:
+    ttl: 5m

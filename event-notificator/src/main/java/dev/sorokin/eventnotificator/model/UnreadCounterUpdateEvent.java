@@ -1,6 +1,6 @@
 package dev.sorokin.eventnotificator.model;
 
-import java.util.List;
+import java.util.Map;
 
-public record UnreadCounterUpdateEvent(List<Long> subscribers) {
+public record UnreadCounterUpdateEvent(Map<Long, Long> notifPerUser) {
 }
