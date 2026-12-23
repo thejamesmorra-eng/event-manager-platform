@@ -7,16 +7,21 @@ import dev.sorokin.eventnotificator.dto.response.NotificationResponse;
 import dev.sorokin.eventnotificator.entity.NotificationEntity;
 import dev.sorokin.eventnotificator.entity.NotificationEventPayloadEntity;
 import dev.sorokin.eventnotificator.mapper.NotificationMapper;
+import dev.sorokin.eventnotificator.model.NotificationsMarkedAsReadEvent;
+import dev.sorokin.eventnotificator.model.UnreadCounterUpdateEvent;
 import dev.sorokin.eventnotificator.repository.NotificationEventPayloadRepository;
 import dev.sorokin.eventnotificator.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +29,7 @@ import java.util.List;
 public class NotificationService {
 
     private final NotificationEventPayloadRepository payloadRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
     private final NotificationRepository notificationRepository;
     private final NotificationMapper notificationMapper;
     private final ObjectMapper objectMapper;
@@ -65,6 +71,12 @@ public class NotificationService {
             notifications.add(notificationEntity);
         }
         notificationRepository.saveAll(notifications);
+
+        Map<Long, Long> notifPerUser = notifications.stream()
+                .collect(Collectors.groupingBy(NotificationEntity::getUserId, Collectors.counting()));
+        if (!notifPerUser.isEmpty()) {
+            applicationEventPublisher.publishEvent(new UnreadCounterUpdateEvent(notifPerUser));
+        }
     }
 
     @Transactional(readOnly = true)
@@ -79,12 +91,13 @@ public class NotificationService {
                 notificationIds, userId
         );
 
+        Instant now = Instant.now();
         if (!notificationEntities.isEmpty()) {
             for (NotificationEntity entity : notificationEntities) {
                 entity.setIsRead(true);
-                entity.setReadAt(Instant.now());
+                entity.setReadAt(now);
             }
-            notificationRepository.saveAll(notificationEntities);
+            applicationEventPublisher.publishEvent(new NotificationsMarkedAsReadEvent(userId));
         }
     }
 }

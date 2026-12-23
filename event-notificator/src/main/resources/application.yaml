@@ -16,6 +16,14 @@ spring:
     open-in-view: false
     show-sql: true
 
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST:localhost}
+      port: ${SPRING_REDIS_PORT:6379}
+      timeout: 500
+      connect-timeout: 500
+      database: 1
+
   liquibase:
     enabled: true
     change-log: classpath:/db/changelog/changelog-master.yaml
@@ -54,3 +62,7 @@ scheduler:
   notification-cleanup:
     cron: "0 0 3 * * *"
     retention-days: 7
+
+notifications:
+  unread-counter:
+    ttl: 5m

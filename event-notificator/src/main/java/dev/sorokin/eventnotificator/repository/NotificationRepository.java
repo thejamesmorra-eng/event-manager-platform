@@ -15,6 +15,7 @@ public interface NotificationRepository extends JpaRepository<NotificationEntity
     @EntityGraph(attributePaths = "payload")
     List<NotificationEntity> findAllByUserIdAndIsReadIsFalse(Long userId);
     List<NotificationEntity> findAllByNotificationIdInAndUserIdAndIsReadIsFalse(Collection<Long> notificationIds, Long userId);
+    int countByUserIdAndIsReadIsFalse(Long userId);
 
     @Modifying
     @Query("DELETE FROM NotificationEntity e WHERE e.createdAt < :cutoffDate")

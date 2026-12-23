@@ -19,6 +19,7 @@ public class OutboxPublisherScheduler {
     private final OutboxService outboxService;
     private final OutboxPublisherService outboxPublisherService;
 
+    // TODO: Debezium?
     @Scheduled(cron = "${scheduler.outbox-publisher.cron}")
     public void publish() {
         List<OutboxEventEntity> entities = outboxService.getPendingEntities();

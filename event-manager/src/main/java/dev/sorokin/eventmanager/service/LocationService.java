@@ -1,5 +1,6 @@
 package dev.sorokin.eventmanager.service;
 
+import dev.sorokin.eventmanager.config.CacheNames;
 import dev.sorokin.eventmanager.dto.request.LocationRequest;
 import dev.sorokin.eventmanager.dto.response.LocationResponse;
 import dev.sorokin.eventmanager.dto.response.PageResponse;
@@ -12,6 +13,9 @@ import dev.sorokin.eventmanager.repository.EventRepository;
 import dev.sorokin.eventmanager.repository.LocationRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -27,6 +31,8 @@ public class LocationService {
     private final EventRepository eventRepository;
     private final LocationMapper locationMapper;
 
+    @Cacheable(value = CacheNames.LOCATIONS_LIST,
+            key = "'page:' + #pageable.pageNumber + ':size:' + #pageable.pageSize + ':sort:' + #pageable.sort.toString().replace(' ', '')")
     @Transactional(readOnly = true)
     public PageResponse<LocationResponse> getAllLocations(Pageable pageable) {
         Page<LocationResponse> page = locationRepository.findAll(pageable)
@@ -34,12 +40,14 @@ public class LocationService {
         return PageResponse.fromPage(page);
     }
 
+    @Cacheable(value = CacheNames.LOCATIONS, key = "'id:' + #id")
     @Transactional(readOnly = true)
     public LocationResponse getLocationById(Long id) {
         LocationEntity locationEntity = getEntityOrThrow(id);
         return locationMapper.toResponse(locationEntity);
     }
 
+    @CacheEvict(value = CacheNames.LOCATIONS_LIST, allEntries = true)
     @Transactional
     public LocationResponse createLocation(LocationRequest request) {
         if (isLocationExists(request.name(), request.address())) {
@@ -51,6 +59,10 @@ public class LocationService {
         return locationMapper.toResponse(locationEntity);
     }
 
+    @Caching(evict = {
+            @CacheEvict(value = CacheNames.LOCATIONS, key = "'id:' + #id"),
+            @CacheEvict(value = CacheNames.LOCATIONS_LIST, allEntries = true)
+    })
     @Transactional
     public void deleteLocation(Long id) {
         LocationEntity locationEntity = getEntityOrThrow(id);
@@ -62,6 +74,10 @@ public class LocationService {
         locationRepository.delete(locationEntity);
     }
 
+    @Caching(evict = {
+            @CacheEvict(value = CacheNames.LOCATIONS, key = "'id:' + #id"),
+            @CacheEvict(value = CacheNames.LOCATIONS_LIST, allEntries = true)
+    })
     @Transactional
     public LocationResponse updateLocation(Long id, LocationRequest request) {
         LocationEntity locationEntity = getEntityOrThrow(id);

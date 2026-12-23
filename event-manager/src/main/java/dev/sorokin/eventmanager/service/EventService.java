@@ -3,6 +3,7 @@ package dev.sorokin.eventmanager.service;
 import dev.sorokin.eventcommon.kafka.dto.ChangeItemDto;
 import dev.sorokin.eventcommon.kafka.dto.EventChangeKafkaMessageDto;
 import dev.sorokin.eventcommon.kafka.enums.EventType;
+import dev.sorokin.eventmanager.config.CacheNames;
 import dev.sorokin.eventmanager.dto.request.EventCreateRequestDto;
 import dev.sorokin.eventmanager.dto.request.EventSearchRequestDto;
 import dev.sorokin.eventmanager.dto.request.EventUpdateRequestDto;
@@ -18,6 +19,8 @@ import dev.sorokin.eventmanager.repository.RegistrationRepository;
 import dev.sorokin.eventmanager.specification.EventSpecification;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,6 +68,7 @@ public class EventService {
         return eventMapper.toResponse(eventRepository.save(eventEntity));
     }
 
+    @CacheEvict(value = CacheNames.EVENTS, key = "'id:' + #id")
     @Transactional
     public void cancelEvent(Long id) {
         EventEntity eventEntity = getEntityOrThrow(id);
@@ -91,12 +95,14 @@ public class EventService {
         outboxService.saveToOutbox(message);
     }
 
+    @Cacheable(value = CacheNames.EVENTS, key = "'id:' + #id")
     @Transactional(readOnly = true)
     public EventDto getEventById(Long id) {
         EventEntity eventEntity = getEntityOrThrow(id);
         return eventMapper.toResponse(eventEntity);
     }
 
+    @CacheEvict(value = CacheNames.EVENTS, key = "'id:' + #id")
     @Transactional
     public EventDto updateEvent(Long id, EventUpdateRequestDto request) {
         EventEntity eventEntity = getEntityOrThrow(id);
@@ -206,6 +212,7 @@ public class EventService {
                 .orElseThrow(() -> new EntityNotFoundException("Event entity with id: %s not found".formatted(id)));
     }
 
+    // TODO: replace on inner DB check
     private void checkOverlap(Long locationId,
                               Long requestEventId,
                               LocalDateTime requestEventStart,
